@@ -133,9 +133,18 @@ export function createStage(canvas) {
     brow: new THREE.SphereGeometry(0.306, 28, 10, 0, Math.PI * 2, 0, 0.82),
     arm: new THREE.CapsuleGeometry(0.075, 0.36, 4, 12).translate(0, -0.2, 0), hand: new THREE.SphereGeometry(0.085, 12, 10),
     phone: new THREE.BoxGeometry(0.15, 0.27, 0.02),
+    lens: new THREE.TorusGeometry(0.066, 0.01, 8, 24), bridge: new THREE.BoxGeometry(0.03, 0.012, 0.012),
+    band: new THREE.TorusGeometry(0.315, 0.026, 8, 28, Math.PI), pad: new THREE.CylinderGeometry(0.095, 0.095, 0.07, 18).rotateZ(Math.PI / 2),
   };
   const faces = Object.fromEntries(['keen', 'ok', 'bored', 'asleep'].map((l) => [l, faceMaterial(l)]));
   const skins = SKIN.map(matte), hairs = HAIR.map(matte), shirts = SHIRT.map(matte);
+  // What each crowd wears. Anything left out stays as it was painted at the start.
+  const OUTFIT = {
+    classmates: {},
+    kids: { size: 0.78, head: 1.22, extra: 'pigtails' },
+    teachers: { shirts: [0x4a5158, 0x6b5a48, 0x3d4a5e, 0x5d4650, 0x77705f].map(matte), hairs: [0xb9b4ad, 0x8b857e, 0xd8d3ca, 0x4a3a30].map(matte), extra: 'glasses' },
+    teens: { shirts: [0x2f3238, 0x4b3f63, 0x37505a, 0x5e3138, 0x3f4f3c].map(matte), extra: 'headphones' },
+  };
   const phoneBack = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.3 });
   const POSE = {
     keen: { lean: 0.17, nod: -0.08, tilt: 0, reach: -0.45 }, ok: { lean: 0, nod: 0.02, tilt: 0.04, reach: -0.4 },
@@ -161,7 +170,8 @@ export function createStage(canvas) {
       const shirt = pick(shirts, Math.floor(noise(id + 150) * 80));
       const body = new THREE.Group();
       root.add(body);
-      body.scale.setScalar(0.93 + noise(id + 220) * 0.14);
+      const size = 0.93 + noise(id + 220) * 0.14;
+      body.scale.setScalar(size);
       mesh(G.torso, shirt, 0, 0.36, 0, body).scale.set(1.22, 1, 0.85);
       const neck = new THREE.Group();
       neck.position.set(0, 0.74, 0.02);
@@ -191,10 +201,25 @@ export function createStage(canvas) {
         body.add(arm);
         return arm;
       });
+      const extras = { glasses: new THREE.Group(), headphones: new THREE.Group(), pigtails: new THREE.Group() };
+      for (const [name, group] of Object.entries(extras)) { group.visible = false; group.name = name; neck.add(group); }
+      if (noise(id + 500) < 0.65) {
+        for (const side of [-1, 1]) mesh(G.lens, phoneBack, side * 0.078, 0.215, 0.266, extras.glasses);
+        mesh(G.bridge, phoneBack, 0, 0.22, 0.275, extras.glasses);
+      }
+      if (style < 3 && noise(id + 600) < 0.55) {
+        const color = pick(shirts, Math.floor(noise(id + 700) * 80));
+        mesh(G.band, color, 0, 0.22, 0, extras.headphones);
+        for (const side of [-1, 1]) mesh(G.pad, color, side * 0.3, 0.2, 0, extras.headphones);
+      }
+      if (style === 1 || style === 2) for (const side of [-1, 1]) mesh(G.ball, hair, side * 0.31, 0.3, -0.04, extras.pigtails).scale.setScalar(0.4);
       const phone = mesh(G.phone, phoneBack, 0, 0.5, 0.52, body);
       phone.rotation.x = -0.5;
       phone.visible = false;
-      people.push({ root, body, neck, face, skin, arms, phone, look: 'ok', lean: 0, nod: 0, tilt: 0, reach: -0.4, raise: 0, glow: 0, seed: noise(id + 400), row, x: root.position.x });
+      const wearing = (mat) => { const found = []; body.traverse((o) => { if (o.material === mat) found.push(o); }); return found; };
+      // Headphones can share a shirt color, so only the torso and sleeves count as the shirt.
+      const clothes = wearing(shirt).filter((o) => o.parent !== extras.headphones);
+      people.push({ size, extras, clothes, shirt, locks: wearing(hair), hair, root, body, neck, face, skin, arms, phone, look: 'ok', lean: 0, nod: 0, tilt: 0, reach: -0.4, raise: 0, glow: 0, seed: noise(id + 400), row, x: root.position.x });
     }
   });
   const seats = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.4, 0.34, 4, 16).scale(1.04, 1, 0.22), new THREE.MeshStandardMaterial({ color: 0x9c2430, roughness: 0.9 }), seatSpots.length);
@@ -329,6 +354,18 @@ export function createStage(canvas) {
   return {
     setView(name) { view = name; },
     setLook(i, look) { const p = people[i]; if (p.look !== look) { p.look = look; p.face.material = faces[look]; } },
+    setCrowd(kind) {
+      const fit = OUTFIT[kind];
+      people.forEach((p, i) => {
+        p.body.scale.setScalar(p.size * (fit.size ?? 1));
+        p.neck.scale.setScalar(fit.head ?? 1);
+        const shirt = fit.shirts ? pick(fit.shirts, Math.floor(noise(i + 150) * 80)) : p.shirt;
+        const hair = fit.hairs ? pick(fit.hairs, Math.floor(noise(i + 70) * 60)) : p.hair;
+        for (const m of p.clothes) m.material = shirt;
+        for (const m of p.locks) m.material = hair;
+        for (const [name, group] of Object.entries(p.extras)) group.visible = name === fit.extra;
+      });
+    },
     setMood(value) { mood = value / 100; },
     ask(i) { asker = i; },
     // Someone near the front and middle, so you can see who is talking to you.

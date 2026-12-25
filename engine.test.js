@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Crowd, calibrate, detectPitch } from './engine.js';
+import { CROWDS } from './crowds.js';
+import { Crowd, calibrate, detectPitch, habits } from './engine.js';
 
 const voice = (from, secs, { db = -25, wobble = 4, base = 140 } = {}) =>
   Array.from({ length: secs * 20 }, (_, i) => {
@@ -53,4 +54,35 @@ test('pitch detector finds tones and ignores noise', () => {
     assert.ok(Math.abs(got - hz) / hz < 0.04, `${hz} -> ${got}`);
   }
   assert.equal(detectPitch(Float32Array.from({ length: 2048 }, () => Math.random() - 0.5), 48000), 0);
+});
+
+test('worst moment always names a real problem', () => {
+  // Recovers just before the end of the slide, which used to leave the tip blank.
+  for (let gap = 3; gap < 8; gap += 0.5) {
+    const w = run([...voice(0, 12), ...room(12, gap), ...voice(12 + gap, 6)]).worstMoment();
+    if (w) assert.equal(w.state, 'silent');
+  }
+});
+test('habits count filler but not normal uses of the same words', () => {
+  const h = habits('Um, I like dogs. It was, like, huge and stuff. You know what I mean, it is basically sort of fun for all of us today.', 12);
+  assert.deepEqual(Object.fromEntries(h.fillers.map((f) => [f.word, f.count])), { um: 1, like: 1, 'and stuff': 1, basically: 1, 'sort of': 1 });
+  assert.equal(h.pace, 130);
+  assert.equal(habits('too short', 3).pace, null);
+});
+
+test('every crowd can be won over, and silence loses kids first', () => {
+  const lost = {};
+  const lively = Array.from({ length: 1200 }, (_, i) => ({ t: i / 20, db: -25, f0: 140 * 2 ** (Math.sin(i / 10) / 6) }));
+  for (const [id, kind] of Object.entries(CROWDS)) {
+    const talk = (frames) => {
+      const c = new Crowd({ floor: -65, level: -25, spread: 4 }, 20, () => 0.5, kind);
+      for (const f of frames) { c.push(f); if (c.average < 6) break; }
+      return c;
+    };
+    assert.ok(talk(lively).average > 78, `${id} never warmed up`);
+    const c = talk(lively.map((f) => (f.t < 10 ? f : { ...f, db: -65, f0: 0 }))); // ten good seconds, then nothing
+    assert.ok(c.average < 6, `${id} never left`);
+    lost[id] = c.log.at(-1).t;
+  }
+  assert.ok(lost.kids < lost.classmates, JSON.stringify(lost));
 });

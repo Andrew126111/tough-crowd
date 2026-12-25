@@ -4,7 +4,7 @@ import { askQuestion, judgeAnswer, QuestionInput, AnswerInput } from './ai.js';
 
 const PORT = Number(process.env.PORT) || 4823;
 // Only these files are served.
-const FILES = { '/': ['index.html', 'text/html'], '/engine.js': ['engine.js', 'text/javascript'], '/listen.js': ['listen.js', 'text/javascript'], '/scene.js': ['scene.js', 'text/javascript'] };
+const FILES = { '/': ['index.html', 'text/html'], '/engine.js': ['engine.js', 'text/javascript'], '/listen.js': ['listen.js', 'text/javascript'], '/scene.js': ['scene.js', 'text/javascript'], '/crowds.js': ['crowds.js', 'text/javascript'] };
 const ROUTES = { '/api/question': [askQuestion, QuestionInput], '/api/answer': [judgeAnswer, AnswerInput] };
 
 const send = (res, status, body) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));

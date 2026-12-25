@@ -11,8 +11,10 @@ Practicing a talk alone doesn't tell you when you lost people. A wall can't look
 ## How it works
 
 1. **Warm up.** It listens to your room, then to your normal voice, so quiet speakers are judged against themselves.
-2. **Talk for one minute.** You're on stage in a 3D theater. Mumble, freeze, or go flat, and people pull out their phones and fall asleep.
-3. **Take a question.** Someone raises a hand and asks about the part you explained worst. Answer out loud, and they tell you if it made sense.
+2. **Pick your crowd.** Classmates, little kids, strict teachers, or bored teenagers. Each has its own patience, comments, and way of asking questions.
+3. **Talk for one or three minutes.** Bring your own talk or take a random topic. You're on stage in a 3D theater. Mumble, freeze, or go flat, and people pull out their phones and fall asleep.
+4. **See where you lost them.** A graph shows the crowd's attention from start to finish, next to your last talk. You can replay your worst moment and see your speed and filler words.
+5. **Take a question.** Someone raises a hand and asks about the part you explained worst. Answer out loud, and they tell you if it made sense.
 
 Everything runs on your own computer. It's free, there's no account, and your voice isn't sent anywhere.
 
@@ -52,6 +54,6 @@ Run the tests with `npm test`.
 These are small checks on examples written by hand, with typed text instead of real speech:
 
 - It picked the badly explained part in 8 of 9 short sample talks.
-- It judged 6 of 8 sample answers the way we expected. It tends to be too generous.
+- It judged 6 of 8 sample answers the way we expected. It tends to be too generous. Answers that only repeat the vague words are now caught without the AI.
 
 It hasn't been tested with a range of real voices, accents, or microphones yet. The flat-voice check is the one most likely to be wrong.
