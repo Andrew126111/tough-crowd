@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tough Crowd</title>
+<style>
+  html, body { background: #0e0709; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+<style>
+  :root { --cream: #fbeedb; --ink: #1d0c0b; --lamp: #ffd28c; --ease: cubic-bezier(.22, 1, .36, 1); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  ::selection { background: var(--lamp); color: var(--ink); }
+  body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; color: var(--cream); font: 400 17px/1.5 "Bricolage Grotesque", ui-rounded, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  header { position: fixed; inset: 0 0 auto; padding: 28px clamp(20px, 4vw, 56px); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+  h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+  #hud { display: flex; gap: 32px; text-align: right; font-size: 14px; line-height: 1.3; text-shadow: 0 2px 14px #000a; }
+  #hud b { display: block; font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+  /* Words sit on the curtain, or on the stage floor while you talk. */
+  #panel { position: fixed; display: flex; flex-direction: column; }
+  #title { margin: 0; font-weight: 800; font-stretch: 78%; letter-spacing: -.03em; line-height: .95; text-wrap: balance; }
+  #text { margin: 0; white-space: pre-line; text-wrap: pretty; }
+  #buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+  .enter { animation: enter .7s var(--ease) backwards; }
+  @keyframes enter { from { opacity: 0; transform: translateY(22px); } }
+
+  [data-view=panel] #panel { inset: 0 auto 0 0; width: 47%; padding: 100px clamp(20px, 3vw, 48px) 72px clamp(20px, 4vw, 56px); justify-content: center; }
+  [data-view=panel] #title { font-size: clamp(44px, 5.7vw, 92px); }
+  [data-view=panel] #title.long { font-size: clamp(32px, 3.5vw, 56px); line-height: 1.02; }
+  [data-view=panel] #text { margin: 24px 0 32px; max-width: 30em; font-size: 18px; }
+
+  [data-view=warm] #panel { inset: 0; padding: 90px 24px; align-items: center; justify-content: center; text-align: center; }
+  [data-view=warm] #title { font-size: clamp(34px, 4.4vw, 64px); max-width: 16em; }
+  [data-view=warm] #text { margin-top: 24px; max-width: 26em; font-size: clamp(20px, 2vw, 28px); line-height: 1.4; }
+  [data-view=warm] #buttons:not(:empty) { margin-top: 32px; }
+
+  [data-view=talk] #panel { inset: auto 0 0; padding: 0 24px max(20px, env(safe-area-inset-bottom)); align-items: center; text-align: center; text-shadow: 0 2px 22px #000c; }
+  [data-view=talk] #title { font-size: clamp(38px, 4.6vw, 68px); }
+  [data-view=talk] header { padding-inline: max(20px, 6vw); }
+  [data-view=talk] #text { display: none; }
+  [data-view=talk] #buttons { margin-top: 14px; justify-content: center; }
+
+  button { font: inherit; font-size: 16px; font-weight: 600; line-height: 1.25; min-height: 46px; border: 0; border-radius: 999px; padding: 11px 24px; background: var(--cream); color: var(--ink); cursor: pointer; transition: background .2s, transform .15s; }
+  button:hover { background: var(--lamp); }
+  button:active { transform: scale(.97); }
+  button.quiet { background: #1a090ab8; color: var(--cream); box-shadow: inset 0 0 0 1px #fbeedb4d; }
+  button.quiet:hover { background: #3a1716e0; }
+  button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+  #says { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .say { position: absolute; left: 0; top: 0; background: var(--cream); color: var(--ink); border-radius: 14px; padding: 5px 13px; font-weight: 700; font-size: clamp(15px, 1.35vw, 20px); line-height: 1.3; white-space: nowrap; }
+  .say::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+  .zzz { position: absolute; left: 0; top: 0; font-weight: 800; font-size: clamp(14px, 1.3vw, 20px); text-shadow: 0 2px 8px #000; }
+
+  @media (max-aspect-ratio: 95/100) {
+    header { padding: 20px; }
+    #hud { gap: 20px; font-size: 13px; }
+    #hud b { font-size: 26px; }
+    [data-view=panel] #panel { inset: auto 0 0; width: auto; padding: 110px 20px max(28px, env(safe-area-inset-bottom)); background: linear-gradient(#0e070900, #0e0709eb 30%, #0e0709); }
+    [data-view=panel] #title { font-size: clamp(38px, 11.5vw, 72px); }
+    [data-view=panel] #title.long { font-size: clamp(27px, 7.4vw, 46px); }
+    [data-view=panel] #text { margin: 14px 0 22px; font-size: 16px; }
+  }
+  @media (max-height: 620px) { [data-view=panel] #title { font-size: 40px; } [data-view=panel] #title.long { font-size: 28px; } [data-view=panel] #panel { padding-top: 64px; padding-bottom: 24px; } [data-view=panel] #text { margin: 14px 0 18px; font-size: 16px; } }
+  @media (prefers-reduced-motion: reduce) { .enter { animation: none; } }
+</style>
+</head>
+<body data-view="panel">
+<canvas id="scene" role="img" aria-label="Your audience, seen from the stage"></canvas>
+<div id="says" aria-hidden="true"></div>
+<header>
+  <h1>Tough Crowd</h1>
+  <div id="hud" hidden><span><b id="listening"></b>listening</span><span><b id="clock"></b>left</span></div>
+</header>
+<main id="panel">
+  <h2 id="title" aria-live="polite"></h2>
+  <p id="text"></p>
+  <div id="buttons"></div>
+</main>
+
+<script type="module">
+import { Crowd, calibrate, detectPitch } from './engine.js';
+import { createStage, CROWD_SIZE } from './scene.js';
+
+const $ = (id) => document.getElementById(id);
+const ROUND = 60;
+const LINES = {
+  quiet: ['What?', 'Louder!', "Can't hear you!"],
+  silent: ['...hello?', 'Is it over?', 'Awkward.'],
+  monotone: ['*yawn*', 'So sleepy...', 'Is this a robot?'],
+  good: ['Ooh!', 'Good point!', 'Wait, really?'],
+};
+const TIPS = {
+  silent: 'You froze up. When you get stuck, repeat your last point in new words until the next one comes.',
+  quiet: 'You got too quiet. Pick someone in the back row and talk to them.',
+  monotone: 'Your voice went flat. Pick one word in each sentence and really hit it.',
+};
+
+const stage = createStage($('scene'));
+const looks = Array(CROWD_SIZE).fill('ok');
+const setLook = (i, look) => { looks[i] = look; stage.setLook(i, look); };
+const setEveryone = (look, mood) => { looks.forEach((_, i) => setLook(i, look)); stage.setMood(mood); };
+
+// view is where the words go: 'panel' beside the crowd, 'warm' on the closed curtain, 'talk' on the stage floor.
+function show(view, title, text, buttons = []) {
+  document.body.dataset.view = view;
+  stage.setView({ panel: 'peek', warm: 'closed', talk: 'open' }[view]);
+  $('hud').hidden = view !== 'talk';
+  $('title').textContent = title;
+  $('title').classList.toggle('long', title.length > 38);
+  $('text').textContent = text;
+  $('buttons').replaceChildren(...buttons.map(([label, fn, quiet]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.className = quiet ? 'quiet' : '';
+    b.onclick = fn;
+    return b;
+  }));
+  [$('title'), $('text'), $('buttons')].forEach((el, i) => {
+    el.classList.remove('enter');
+    void el.offsetWidth; // restarts the entrance
+    el.style.animationDelay = `${i * 0.08}s`;
+    el.classList.add('enter');
+  });
+}
+
+function draw(crowd) {
+  crowd.people.forEach((p, i) => setLook(i, p.mood > 78 ? 'keen' : p.mood > 48 ? 'ok' : p.mood > 20 ? 'bored' : 'asleep'));
+  stage.setMood(crowd.average);
+  $('listening').textContent = looks.filter((l) => l === 'keen' || l === 'ok').length;
+}
+
+// Bubbles are page text pinned above a person in the 3D scene.
+const bubbles = new Set();
+function say(i, text, ms, className = 'say') {
+  const el = document.createElement('div');
+  el.className = className;
+  el.textContent = text;
+  $('says').append(el);
+  const bubble = { i, el, until: performance.now() + ms };
+  bubbles.add(bubble);
+  return bubble;
+}
+const clearBubbles = () => { for (const b of bubbles) b.el.remove(); bubbles.clear(); };
+let nextSnore = 0;
+(function pin() {
+  const t = performance.now();
+  if (t > nextSnore) {
+    nextSnore = t + 350;
+    const asleep = looks.flatMap((l, i) => (l === 'asleep' ? [i] : []));
+    if (asleep.length) say(asleep[Math.floor(Math.random() * asleep.length)], 'Zzz', 1600, 'zzz');
+  }
+  for (const b of bubbles) {
+    if (t > b.until) { b.el.remove(); bubbles.delete(b); continue; }
+    const at = stage.above(b.i);
+    b.el.style.visibility = at ? 'visible' : 'hidden';
+    if (!at) continue;
+    // Keep the whole bubble on screen, even for someone at the edge.
+    const half = b.el.offsetWidth / 2 + 8;
+    b.el.style.transform = `translate(${Math.min(innerWidth - half, Math.max(half, at.x))}px, ${at.y}px) translate(-50%, -100%)`;
+  }
+  requestAnimationFrame(pin);
+})();
+
+function heckle(state) {
+  // Front rows only, so the words land near faces you can read.
+  const awake = looks.flatMap((l, i) => (l !== 'asleep' && i < 30 ? [i] : []));
+  if (awake.length) say(awake[Math.floor(Math.random() * awake.length)], LINES[state][Math.floor(Math.random() * LINES[state].length)], 1900);
+}
+
+let timer, stopMic = () => {}, startRecording;
+
+// Speech to text runs in a worker on this computer. It loads while you warm up.
+let listener, jobs = 0;
+const wakeListener = () => { listener ??= new Worker('./listen.js', { type: 'module' }); };
+const transcribe = (audio) => new Promise((done, fail) => {
+  wakeListener();
+  const id = ++jobs;
+  const settle = (fn, value) => {
+    listener.removeEventListener('message', onMessage);
+    listener.removeEventListener('error', onError);
+    fn(value);
+  };
+  const broken = () => { listener.terminate(); listener = undefined; }; // so the next try starts fresh
+  const onMessage = ({ data }) => {
+    if (data.id !== id) return;
+    if (!data.error) return settle(done, data.segments.filter((x) => /[a-z]/i.test(x.text) && !/^[\[(].*[\])]$/.test(x.text)));
+    settle(fail, new Error('listen')); broken();
+  };
+  const onError = () => { settle(fail, new Error('listen')); broken(); };
+  listener.addEventListener('message', onMessage);
+  listener.addEventListener('error', onError);
+  listener.postMessage({ id, audio }, [audio.buffer]);
+});
+
+async function ask(path, body) {
+  const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const out = await res.json();
+  if (!res.ok) throw new Error(out.error);
+  return out;
+}
+const wait = (seconds, tick) => new Promise((done) => {
+  const start = performance.now();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    const t = (performance.now() - start) / 1000;
+    if (tick(t) === 'stop' || t >= seconds) { clearInterval(timer); done(); }
+  }, 50);
+});
+
+async function openMic() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { autoGainControl: false, noiseSuppression: false, echoCancellation: false },
+  });
+  const ctx = new AudioContext();
+  await ctx.resume();
+  const node = ctx.createAnalyser();
+  node.fftSize = 2048;
+  ctx.createMediaStreamSource(stream).connect(node);
+  const buf = new Float32Array(node.fftSize);
+  startRecording = () => {
+    const rec = new MediaRecorder(stream);
+    const chunks = [];
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    const stopped = new Promise((done) => { rec.onstop = done; });
+    rec.start();
+    return async () => {
+      if (rec.state !== 'inactive') rec.stop();
+      await stopped;
+      const bytes = await new Blob(chunks, { type: rec.mimeType }).arrayBuffer();
+      return (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(bytes)).getChannelData(0);
+    };
+  };
+  stopMic = () => { stream.getTracks().forEach((track) => track.stop()); ctx.close(); stopMic = () => {}; };
+  return (t) => {
+    node.getFloatTimeDomainData(buf);
+    const db = 20 * Math.log10(Math.sqrt(buf.reduce((sum, v) => sum + v * v, 0) / buf.length) + 1e-6);
+    return { t, db, f0: db > -60 ? detectPitch(buf, ctx.sampleRate) : 0 };
+  };
+}
+
+async function startMic() {
+  wakeListener();
+  let read;
+  try { read = await openMic(); } catch {
+    return show('panel', 'I need your microphone', 'Allow the microphone for this page, then try again. Your voice stays on this computer.', [['Try again', startMic], ['Use a fake voice', startFake, true]]);
+  }
+  const room = [], speech = [];
+  show('warm', 'Shhh...', 'Stay quiet for two seconds so I can hear your room.');
+  await wait(2, (t) => { room.push(read(t)); });
+  show('warm', 'Now read this in your normal voice', '"Hi everyone. Today I want to tell you about something I think is really interesting, and why it matters to all of us."');
+  await wait(8, (t) => { speech.push(read(t)); });
+  const cal = calibrate(room, speech);
+  if (!cal) {
+    stopMic();
+    return show('panel', "I couldn't hear you", 'Check that the right microphone is on, or move closer to it.', [['Try again', startMic]]);
+  }
+  play(cal, read, false);
+}
+
+function startFake() {
+  const voices = {
+    Lively: (t) => ({ t, db: -25, f0: 140 * 2 ** (Math.sin(t * 2) / 6) }),
+    Mumbling: (t) => ({ t, db: -38, f0: 140 * 2 ** (Math.sin(t * 2) / 6) }),
+    Flat: (t) => ({ t, db: -25, f0: 140 }),
+    Frozen: (t) => ({ t, db: -65, f0: 0 }),
+  };
+  let voice = voices.Lively;
+  play({ floor: -65, level: -25, spread: 4 }, (t) => voice(t), true,
+    Object.entries(voices).map(([name, fn]) => [name, () => { voice = fn; }, true]));
+}
+
+async function play(cal, read, fake, extra = []) {
+  const crowd = new Crowd(cal, CROWD_SIZE);
+  const heading = { good: "They're listening", silent: 'Say something!', quiet: 'Louder!', monotone: 'You sound flat' };
+  const stopRecording = fake ? null : startRecording();
+  let quit = false, shown = '', nextHeckle = 3;
+  setEveryone('ok', 70);
+  show('talk', 'Go!', fake ? 'Pick a voice and watch the room.' : 'Talk about anything for one minute. Don\'t lose the room.', [...extra, ['Stop', () => { quit = true; }, !fake]]);
+  await wait(ROUND, (t) => {
+    const state = crowd.push(read(t));
+    draw(crowd);
+    $('clock').textContent = `${Math.ceil(ROUND - t)}s`;
+    if (t > 2 && state !== shown) { shown = state; $('title').textContent = heading[state]; }
+    if (t > nextHeckle) { heckle(state); nextHeckle = t + 1.2 + Math.random() * 1.4; }
+    if (quit || crowd.average < 6) return 'stop';
+  });
+  const audio = stopRecording && stopRecording().catch(() => null);
+  if (audio) await audio;
+  stopMic();
+  finish(crowd, quit, audio);
+}
+
+function finish(crowd, quit, audio) {
+  const secs = Math.round(crowd.log.at(-1).t);
+  const worst = crowd.worstMoment();
+  const title = crowd.average < 6 ? `You lost the room in ${secs} seconds` : quit ? 'You stopped early' : crowd.average > 70 ? 'They loved it' : 'You survived';
+  const total = Object.values(crowd.time).reduce((a, b) => a + b, 0) || 1;
+  const text = `You held their attention ${Math.round((crowd.time.good / total) * 100)}% of the time.\n` +
+    (worst ? `Worst moment: around ${Math.round(worst.t)} seconds in. ${TIPS[worst.state] ?? ''}` : 'You never really lost them.');
+  show('panel', title, text, audio ? [['Take a question', () => takeQuestion(crowd, audio)], ['Go again', home, true]] : [['Go again', home]]);
+}
+
+const PROBLEMS = {
+  setup: 'The AI isn\'t running. Open the Ollama app on this computer, then try again.',
+  busy: 'The AI took too long. Close any big apps you have open and try again.',
+  listen: 'I couldn\'t load the part that turns speech into text. Check your internet connection and try again.',
+};
+const failed = (error, retry) => {
+  endQuestion();
+  show('panel', 'The question got lost', PROBLEMS[error.message] ?? 'Something went wrong while getting the question. Try again.', [['Try again', retry], ['Go again', home, true]]);
+};
+
+function endQuestion() {
+  clearBubbles();
+  stage.ask(null);
+}
+
+// The mood the crowd was mostly in while this part was being said.
+function deliveryDuring(crowd, start, end) {
+  const count = {};
+  for (const l of crowd.log) if (l.t >= start && l.t <= end) count[l.state] = (count[l.state] ?? 0) + 1;
+  return Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'good';
+}
+
+async function takeQuestion(crowd, audio) {
+  const asker = stage.pickAsker();
+  setLook(asker, 'ok');
+  stage.ask(asker);
+  show('panel', 'Someone has a question...', 'They\'re thinking about what you said. The first time can take a minute.');
+  try {
+    const sound = await audio;
+    if (!sound) throw new Error('listen');
+    const segments = await transcribe(sound.slice());
+    if (segments.map((s) => s.text).join(' ').split(/\s+/).length < 15) {
+      endQuestion();
+      return show('panel', 'Never mind, no question', 'I only caught a few words. Talk a bit longer next time so they have something to ask about.', [['Go again', home]]);
+    }
+    const q = await ask('/api/question', { segments: segments.map((s) => ({ start: s.start, text: s.text, delivery: deliveryDuring(crowd, s.start, s.end) })) });
+    showQuestion(q, asker);
+  } catch (error) { failed(error, () => takeQuestion(crowd, audio)); }
+}
+
+function showQuestion(q, asker) {
+  show('panel', `"${q.question}"`, `About ${Math.round(q.time)} seconds in, you said: "${q.quote}"\n${q.why}`, [['Answer out loud', () => answer(q, asker)], ['Skip', home, true]]);
+}
+
+async function answer(q, asker) {
+  try { await openMic(); } catch {
+    return show('panel', 'I need your microphone', 'Allow the microphone for this page, then try again.', [['Try again', () => answer(q, asker)], ['Skip', home, true]]);
+  }
+  const stopRecording = startRecording();
+  let done = false;
+  show('panel', `"${q.question}"`, '', [['Done answering', () => { done = true; }]]);
+  await wait(30, (t) => { $('text').textContent = `Go ahead, they're listening. ${Math.ceil(30 - t)}s left`; if (done) return 'stop'; });
+  show('panel', 'Hmm...', 'They\'re thinking about your answer.');
+  let sound;
+  try { sound = await stopRecording(); } catch { sound = null; }
+  stopMic();
+  if (!sound) return failed(new Error('listen'), () => showQuestion(q, asker));
+  await judge(q, asker, sound);
+}
+
+async function judge(q, asker, recording) {
+  try {
+    const said = (await transcribe(recording.slice())).map((s) => s.text).join(' ');
+    if (!said) return show('panel', "I couldn't hear an answer", 'Check your microphone, then try once more.', [['Answer again', () => answer(q, asker)], ['Skip', home, true]]);
+    const v = await ask('/api/answer', { quote: q.quote, question: q.question, answer: said });
+    clearBubbles();
+    const [look, mood, sound] = { convinced: ['keen', 100, 'Ohhh!'], partly: ['ok', 60, 'Kinda...'], lost: ['bored', 25, 'Huh?'] }[v.verdict];
+    setEveryone(look, mood);
+    say(asker, sound, 4000);
+    const good = v.verdict === 'convinced';
+    show('panel', `"${v.reaction}"`, v.tip, [['Answer again', () => answer(q, asker), good], ['New talk', home, !good]]);
+  } catch (error) { failed(error, () => judge(q, asker, recording)); }
+}
+
+function home() {
+  endQuestion();
+  setEveryone('ok', 75);
+  show('panel', 'Can you keep them awake?', 'Talk to this crowd for one minute. Mumble, freeze, or drone on, and you\'ll lose them.\n\nEverything runs on this computer. Nothing you say is sent anywhere.', [['Start talking', startMic], ['Use a fake voice', startFake, true]]);
+}
+home();
+</script>
+</body>
+</html>

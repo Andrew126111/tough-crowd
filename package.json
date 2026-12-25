@@ -1,0 +1,16 @@
+{
+  "name": "tough-crowd",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "description": "Practice a talk in front of a crowd that falls asleep if you're boring",
+  "engines": {
+    "node": ">=20"
+  }
+}
