@@ -47,6 +47,7 @@
   [data-view=talk] #text:empty { display: none; }
   [data-view=talk] #buttons { margin-top: 14px; justify-content: center; }
 
+  #extra a { color: var(--lamp); text-underline-offset: 3px; }
   #extra:empty { display: none; }
   #extra { margin: -8px 0 28px; max-width: 480px; }
   #extra p { margin: 14px 0 0; }
@@ -112,6 +113,8 @@ import { CROWDS } from './crowds.js';
 
 const $ = (id) => document.getElementById(id);
 const TOPICS = ['Why the sky is blue', 'How to ride a bike', 'A game everyone should try', 'Why we need sleep', 'How your favorite food is made', 'Whether homework helps', 'How phones changed school', 'Something you would teach a kid', 'Why cats purr', 'The best invention ever'];
+// The question needs the AI that runs beside the full app, so the online version goes without it.
+const HAS_AI = ['localhost', '127.0.0.1'].includes(location.hostname);
 const setup = { minutes: 1, topic: '', crowd: 'classmates' };
 const TIPS = {
   silent: 'You froze up. When you get stuck, repeat your last point in new words until the next one comes.',
@@ -408,12 +411,18 @@ function finish(crowd, quit, audio) {
   // Start reading the talk now, so the question comes sooner.
   const words = audio?.then((sound) => { if (!sound) throw new Error('listen'); return transcribe(sound.slice()); });
   words?.catch(() => {}); // shown if they take a question
-  const buttons = audio ? [['Take a question', () => { hush(); takeQuestion(crowd, audio, words); }]] : [];
+  const canAsk = audio && HAS_AI;
+  const buttons = canAsk ? [['Take a question', () => { hush(); takeQuestion(crowd, audio, words); }]] : [];
   if (audio && worst) buttons.push(['Hear your worst moment', async () => { const sound = await audio; if (sound) replay(sound, worst.t); }, true]);
-  buttons.push(['Go again', home, Boolean(audio)]);
+  buttons.push(['Go again', home, Boolean(canAsk)]);
   show('panel', title, text, buttons);
   const fig = graph(points, worst, last);
   $('extra').append(fig);
+  if (audio && !HAS_AI) {
+    const p = document.createElement('p');
+    p.innerHTML = 'In the <a href="https://github.com/Andrew126111/tough-crowd#run-the-full-version">full version</a>, someone raises a hand and asks about the part you explained worst.';
+    $('extra').append(p);
+  }
   if (!quit || lost) react(crowd.average);
 
   words?.then((segments) => {

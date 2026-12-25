@@ -2,6 +2,8 @@
 
 Practice a presentation in front of 60 people who fall asleep if you're boring.
 
+**[Try it in your browser](https://andrew126111.github.io/tough-crowd/)**, with nothing to install. The online version has everything except the question at the end, which needs the full version below.
+
 ![The view from the stage](docs/stage.png)
 
 ## The problem
@@ -35,7 +37,7 @@ flowchart LR
   Gemma --> Question[Someone raises a hand] --> Answer[You answer out loud] --> Judge[Did it make sense?]
 ```
 
-## Run it
+## Run the full version
 
 You need [Node.js](https://nodejs.org) 20 or newer and [Ollama](https://ollama.com).
 
