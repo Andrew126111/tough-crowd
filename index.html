@@ -9,7 +9,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Gochi+Hand&display=swap">
 <style>
   :root { --cream: #fbeedb; --ink: #1d0c0b; --lamp: #ffd28c; --ease: cubic-bezier(.22, 1, .36, 1); }
   * { box-sizing: border-box; }
@@ -20,7 +20,7 @@
   header { position: fixed; inset: 0 0 auto; padding: 28px clamp(20px, 4vw, 56px); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
   h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
   #hud { display: flex; gap: 32px; text-align: right; font-size: 14px; line-height: 1.3; text-shadow: 0 2px 14px #000a; }
-  #hud b { display: block; font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  #hud b { display: block; font-size: clamp(34px, 3.6vw, 54px); line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 
   /* Words sit on the curtain, or on the stage floor while you talk. */
   #panel { position: fixed; display: flex; flex-direction: column; }
@@ -30,29 +30,85 @@
   .enter { animation: enter .7s var(--ease) backwards; }
   @keyframes enter { from { opacity: 0; transform: translateY(22px); } }
 
-  [data-view=panel] #panel { inset: 0 auto 0 0; width: 47%; padding: 100px clamp(20px, 3vw, 48px) 72px clamp(20px, 4vw, 56px); justify-content: center; }
-  [data-view=panel] #title { font-size: clamp(44px, 5.7vw, 92px); }
+  [data-view=panel] #panel { inset: 0 auto 0 0; width: 47%; padding: 100px clamp(20px, 3vw, 48px) 56px clamp(20px, 4vw, 56px); overflow-y: auto; scrollbar-width: none; }
+  /* Auto margins centre it, but let it scroll from the top when the window is short. */
+  [data-view=panel] #panel::before, [data-view=panel] #panel::after { content: ""; margin: auto; }
+  [data-view=panel] #panel > * { flex-shrink: 0; }
+  [data-view=panel] #title { font-size: clamp(44px, 5.2vw, 88px); }
+  [data-view=panel] #title.score { font-size: clamp(36px, 4vw, 66px); }
   [data-view=panel] #title.long { font-size: clamp(32px, 3.5vw, 56px); line-height: 1.02; }
-  [data-view=panel] #text { margin: 24px 0 32px; max-width: 30em; font-size: 18px; }
+  [data-view=panel] #text { margin: 18px 0 24px; max-width: 27em; font-size: 18px; }
+  [data-view=panel] #title + #text:empty + #meter + #extra { margin-top: 24px; }
+  [data-view=panel] #meter { align-items: flex-start; margin: 26px 0; }
 
   [data-view=warm] #panel { inset: 0; padding: 90px 24px; align-items: center; justify-content: center; text-align: center; }
   [data-view=warm] #title { font-size: clamp(34px, 4.4vw, 64px); max-width: 16em; }
   [data-view=warm] #text { margin-top: 24px; max-width: 26em; font-size: clamp(20px, 2vw, 28px); line-height: 1.4; }
-  [data-view=warm] #buttons:not(:empty) { margin-top: 32px; }
+  [data-view=warm] #meter { margin-top: 36px; }
 
-  [data-view=talk] #panel { inset: auto 0 0; padding: 0 24px max(20px, env(safe-area-inset-bottom)); align-items: center; text-align: center; text-shadow: 0 2px 22px #000c; }
+  [data-view=talk] #panel { inset: auto 0 0; padding: 56px 24px max(20px, env(safe-area-inset-bottom)); align-items: center; text-align: center; text-shadow: 0 2px 22px #000c; background: linear-gradient(#0e070900, #0e0709a6 60%); }
+  [data-view=talk] #meter { margin-top: 8px; flex-direction: row; gap: 14px; width: auto; }
+  [data-view=talk] #bars { width: 150px; height: 26px; gap: 2px; }
+  [data-view=talk] #heard { min-width: 9.5em; text-align: left; }
+  [data-view=talk] #left { display: none; }
   [data-view=talk] #title { font-size: clamp(38px, 4.6vw, 68px); }
   [data-view=talk] header { padding-inline: max(20px, 6vw); }
   [data-view=talk] #text { order: -1; margin-bottom: 8px; padding: 4px 14px; border-radius: 99px; background: #1a090ae0; font-weight: 600; }
-  [data-view=talk] #text:empty { display: none; }
   [data-view=talk] #buttons { margin-top: 14px; justify-content: center; }
 
   #extra a { color: var(--lamp); text-underline-offset: 3px; }
   #extra:empty { display: none; }
-  #extra { margin: -8px 0 28px; max-width: 480px; }
+  #extra { margin: 0 0 26px; max-width: 480px; }
   #extra p { margin: 14px 0 0; }
-  #extra .picks + p { margin-bottom: 18px; }
+  .group { margin: 0 0 18px; padding: 0; border: 0; }
+  .group legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 600; }
   .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .picks.topic { margin-top: 8px; }
+  .picks.two { display: grid; grid-template-columns: 1fr 1fr; }
+  #kicker { margin: 0 0 14px; font-weight: 600; color: var(--lamp); }
+  #kicker:empty, #text:empty { display: none; }
+  .fine { font-size: 14px; opacity: .85; }
+
+  /* What the microphone hears: gold bars are your voice, dim bars are just the room. */
+  #meter { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(320px, 80vw); font-size: 15px; font-weight: 600; }
+  #bars { display: flex; align-items: center; gap: 4px; width: 100%; height: 36px; }
+  #bars i { flex: 1; height: 100%; border-radius: 99px; background: var(--cream); opacity: .4; transform: scaleY(.08); }
+  #bars i.voice { background: var(--lamp); opacity: 1; }
+  #left { width: 100%; height: 4px; border-radius: 99px; background: #fbeedb33; overflow: hidden; }
+  #left i { display: block; height: 100%; background: var(--cream); transform-origin: left; }
+
+  /* Theater tickets. The notches and the punched hole are cut out of the paper, so the curtain shows through. */
+  .tickets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button.ticket { min-height: 0; padding: 0; background: none; color: var(--ink); text-align: left; border-radius: 4px; transition: transform .25s var(--ease); }
+  button.ticket[aria-pressed=true] { box-shadow: none; color: var(--ink); transform: rotate(-2deg) scale(1.03); }
+  .ticket span { --hole: 0px; display: flex; flex-direction: column; justify-content: center; min-height: 66px; padding: 9px 50px 9px 14px; background: linear-gradient(#1d0c0b66 50%, #0000 0) calc(100% - 38px) 0 / 1.5px 8px repeat-y, var(--paper); filter: brightness(.82); transition: filter .2s;
+    -webkit-mask: radial-gradient(circle 6px at calc(100% - 38px) 0, #0000 96%, #000), radial-gradient(circle 6px at calc(100% - 38px) 100%, #0000 96%, #000), radial-gradient(circle var(--hole) at calc(100% - 19px) 50%, #0000 96%, #000); -webkit-mask-composite: source-in;
+    mask: radial-gradient(circle 6px at calc(100% - 38px) 0, #0000 96%, #000), radial-gradient(circle 6px at calc(100% - 38px) 100%, #0000 96%, #000), radial-gradient(circle var(--hole) at calc(100% - 19px) 50%, #0000 96%, #000); mask-composite: intersect; }
+  .ticket:hover span { filter: brightness(.93); }
+  .ticket[aria-pressed=true] span { --hole: 9px; filter: none; }
+  .ticket small { font-size: 12px; font-weight: 500; line-height: 1.2; }
+  .ticket b { font-size: 21px; font-weight: 800; font-stretch: 78%; line-height: 1.1; letter-spacing: -.01em; }
+  .ticket:nth-child(1) { --paper: #f6e7c8; } .ticket:nth-child(2) { --paper: #f2cd68; } .ticket:nth-child(3) { --paper: #b7d3b4; } .ticket:nth-child(4) { --paper: #eeae98; }
+
+  /* A paper report card, filled in by hand. */
+  .card { position: relative; padding: 18px 22px 16px; background: #f8efdc; color: var(--ink); border-radius: 3px; transform: rotate(-1deg); box-shadow: 0 10px 24px #0005; }
+  .card h3 { margin: 0; font-size: 19px; font-weight: 800; font-stretch: 85%; line-height: 1.2; }
+  #extra .card h3 + p { margin: 2px 0 24px; font-size: 14px; }
+  .hand { font-family: "Gochi Hand", "Bradley Hand", cursive; font-weight: 400; color: #1d3f91; font-size: 21px; line-height: 1.15; }
+  #extra .card .grade { position: absolute; top: 6px; right: 18px; display: grid; place-items: center; width: 84px; height: 76px; margin: 0; color: #b3231b; font-size: 60px; line-height: 1; transform: rotate(7deg); }
+  #extra .card .grade.word { font-size: 23px; }
+  .grade svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #b3231b; stroke-width: 2.5; stroke-linecap: round; }
+  .card dl { margin: 0 0 12px; border-top: 1.5px solid var(--ink); }
+  .card dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 5px 0 3px; border-bottom: 1px solid #1d0c0b40; }
+  .card dt { font-size: 15px; } .card dd { margin: 0; text-align: right; }
+  #extra .card .note { margin: 12px 0 0; color: #b3231b; font-size: 24px; }
+  #extra .card .tip { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }
+  .card figure svg { background: none; border-bottom: 1.5px solid var(--ink); border-radius: 0; }
+  .card figure .now { stroke: #1d3f91; stroke-width: 2.5; } .card figure .area { fill: #1d3f911c; }
+  .card figure path.was { stroke: var(--ink); opacity: .55; } .card figure line { stroke: #b3231b; stroke-width: 2; }
+  .card figcaption i { border-top-color: #1d3f91; } .card figcaption .was i { border-top-color: var(--ink); }
+  blockquote { margin: 0; padding: 14px 18px; border-radius: 12px; background: #1a090ab8; font-size: 18px; }
+  blockquote cite { display: block; margin-bottom: 4px; font-style: normal; font-size: 14px; opacity: .85; }
   figure { margin: 0; }
   figcaption, .axis { display: flex; justify-content: space-between; font-size: 14px; }
   figcaption { justify-content: flex-start; gap: 20px; margin-bottom: 8px; }
@@ -65,14 +121,16 @@
   figure .area { fill: #ffd28c26; }
   figure line { stroke: var(--cream); stroke-width: 1.5; }
   .axis { margin-top: 6px; }
-  button { font: inherit; font-size: 16px; font-weight: 600; line-height: 1.25; min-height: 46px; border: 0; border-radius: 999px; padding: 11px 24px; background: var(--cream); color: var(--ink); cursor: pointer; transition: background .2s, transform .15s; }
+  button { font: inherit; font-size: 16px; font-weight: 600; line-height: 1.25; min-height: 46px; border: 0; border-radius: 7px; padding: 11px 24px; background: var(--cream); color: var(--ink); cursor: pointer; transition: background .2s, transform .15s; }
   button:hover { background: var(--lamp); }
   button:active { transform: scale(.97); }
   button.quiet { background: #1a090ab8; color: var(--cream); box-shadow: inset 0 0 0 1px #fbeedb4d; }
   button.quiet:hover { background: #3a1716e0; }
   button.chip { min-height: 40px; padding: 8px 16px; font-size: 15px; background: #1a090ab8; color: var(--cream); box-shadow: inset 0 0 0 1px #fbeedb4d; text-align: left; }
   button.chip:hover { background: #3a1716e0; }
-  button.chip[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--lamp); color: var(--lamp); }
+  button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--lamp); color: var(--lamp); }
+  button.big { min-height: 56px; padding: 14px 34px; font-size: 18px; }
+  #hud b.low { color: #ff9d8a; }
   button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
   #says { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .say { position: absolute; left: 0; top: 0; background: var(--cream); color: var(--ink); border-radius: 14px; padding: 5px 13px; font-weight: 700; font-size: clamp(15px, 1.35vw, 20px); line-height: 1.3; white-space: nowrap; }
@@ -82,11 +140,15 @@
   @media (max-aspect-ratio: 95/100) {
     header { padding: 20px; }
     #hud { gap: 20px; font-size: 13px; }
-    #hud b { font-size: 26px; }
-    [data-view=panel] #panel { inset: auto 0 0; width: auto; padding: 110px 20px max(28px, env(safe-area-inset-bottom)); background: linear-gradient(#0e070900, #0e0709eb 30%, #0e0709); }
-    [data-view=panel] #title { font-size: clamp(38px, 11.5vw, 72px); }
+    #hud b { font-size: 30px; }
+    .group { margin-bottom: 14px; }
+    button.chip { min-height: 44px; }
+    button.big { flex: 1; padding-inline: 12px; white-space: nowrap; }
+    [data-view=panel] #title.score { font-size: 38px; }
+    [data-view=panel] #panel { inset: auto 0 0; width: auto; max-height: 100%; padding: 110px 20px max(28px, env(safe-area-inset-bottom)); background: linear-gradient(#0e070900, #0e0709eb 30%, #0e0709); }
+    [data-view=panel] #title { font-size: clamp(36px, 10.6vw, 72px); }
     [data-view=panel] #title.long { font-size: clamp(27px, 7.4vw, 46px); }
-    [data-view=panel] #text { margin: 14px 0 22px; font-size: 16px; }
+    [data-view=panel] #text { margin: 12px 0 18px; font-size: 16px; }
   }
   @media (max-height: 620px) { [data-view=panel] #title { font-size: 40px; } [data-view=panel] #title.long { font-size: 28px; } [data-view=panel] #panel { padding-top: 64px; padding-bottom: 24px; } [data-view=panel] #text { margin: 14px 0 18px; font-size: 16px; } }
   @media (prefers-reduced-motion: reduce) { .enter { animation: none; } }
@@ -100,14 +162,16 @@
   <div id="hud" hidden><span><b id="listening"></b>listening</span><span><b id="clock"></b>left</span></div>
 </header>
 <main id="panel">
+  <p id="kicker"></p>
   <h2 id="title" aria-live="polite"></h2>
   <p id="text"></p>
+  <div id="meter" aria-hidden="true" hidden><div id="bars"></div><span id="heard"></span><div id="left"><i></i></div></div>
   <div id="extra"></div>
   <div id="buttons"></div>
 </main>
 
 <script type="module">
-import { Crowd, calibrate, detectPitch, habits } from './engine.js';
+import { Crowd, calibrate, detectPitch, grade, habits, median, talking, wordsAt } from './engine.js';
 import { createStage, CROWD_SIZE } from './scene.js';
 import { CROWDS } from './crowds.js';
 
@@ -137,8 +201,10 @@ function show(view, title, text, buttons = []) {
   stage.setView({ panel: 'peek', warm: 'closed', talk: 'open' }[view]);
   $('hud').hidden = view !== 'talk';
   $('title').textContent = title;
-  $('title').classList.toggle('long', title.length > 38);
+  $('title').className = title.length > 38 ? 'long' : '';
   $('text').textContent = text;
+  $('kicker').textContent = '';
+  $('meter').hidden = true;
   $('extra').replaceChildren();
   $('buttons').replaceChildren(...buttons.map(([label, fn, quiet]) => {
     const b = document.createElement('button');
@@ -147,7 +213,7 @@ function show(view, title, text, buttons = []) {
     b.onclick = fn;
     return b;
   }));
-  [$('title'), $('text'), $('extra'), $('buttons')].forEach((el, i) => {
+  [$('title'), $('text'), $('meter'), $('extra'), $('buttons')].forEach((el, i) => {
     el.classList.remove('enter');
     void el.offsetWidth; // restarts the entrance
     el.style.animationDelay = `${i * 0.08}s`;
@@ -158,7 +224,37 @@ function show(view, title, text, buttons = []) {
 function draw(crowd) {
   crowd.people.forEach((p, i) => setLook(i, p.mood > 78 ? 'keen' : p.mood > 48 ? 'ok' : p.mood > 20 ? 'bored' : 'asleep'));
   stage.setMood(crowd.average);
-  $('listening').textContent = looks.filter((l) => l === 'keen' || l === 'ok').length;
+  const awake = looks.filter((l) => l === 'keen' || l === 'ok').length;
+  $('listening').textContent = awake;
+  $('listening').classList.toggle('low', awake < CROWD_SIZE / 3);
+}
+
+// Shows what the microphone picks up, so you can tell whether it hears you or just your room.
+$('bars').append(...Array.from({ length: 30 }, () => document.createElement('i')));
+function meter(floor, isVoice, seconds, loudest = floor + 30) {
+  const levels = Array(30).fill(null);
+  let lastVoice = -9, nextBar = 0, peak = -99, wasVoice;
+  $('meter').hidden = false;
+  $('heard').textContent = '';
+  return (frame) => {
+    $('left').firstChild.style.transform = `scaleX(${Math.max(0, 1 - frame.t / seconds)})`;
+    if (isVoice(frame)) lastVoice = frame.t;
+    const voice = frame.t - lastVoice < 0.35; // s and t sounds have no pitch, so do not flicker on them
+    peak = Math.max(peak, frame.db);
+    if (frame.t < nextBar) return;
+    nextBar = frame.t + 0.07;
+    levels.shift();
+    loudest = Math.max(loudest, peak);
+    levels.push({ size: Math.max(0.08, Math.max(0, (peak - floor) / (loudest - floor)) ** 2), voice }); // squared, so mumbling looks small
+    peak = -99;
+    [...$('bars').children].forEach((bar, i) => {
+      bar.style.transform = `scaleY(${levels[i]?.size ?? 0.08})`;
+      bar.className = levels[i]?.voice ? 'voice' : '';
+    });
+    // The words change slowly, so a breath between sentences does not blink them.
+    const now = frame.t - lastVoice < 1.2;
+    if (now !== wasVoice) { wasVoice = now; $('heard').textContent = now ? 'I can hear you' : 'Not hearing a voice'; }
+  };
 }
 
 // Bubbles are page text pinned above a person in the 3D scene.
@@ -276,17 +372,26 @@ async function startMic() {
   wakeListener();
   let read;
   try { read = await openMic(); } catch {
-    return show('panel', 'I need your microphone', 'Allow the microphone for this page, then try again. Your voice stays on this computer.', [['Try again', startMic], ['Use a fake voice', startFake, true]]);
+    return show('panel', 'I need your microphone', 'Allow the microphone for this page, then try again. Your voice stays on this computer.', [['Try again', startMic], ['See a demo', startFake, true]]);
   }
   const room = [], speech = [];
   show('warm', 'Shhh...', 'Stay quiet for two seconds so I can hear your room.');
-  await wait(2, (t) => { room.push(read(t)); });
-  show('warm', 'Now read this in your normal voice', '"Hi everyone. Today I want to tell you about something I think is really interesting, and why it matters to all of us."');
-  await wait(8, (t) => { speech.push(read(t)); });
+  $('meter').hidden = false;
+  $('heard').textContent = 'Listening to the room';
+  for (const bar of $('bars').children) { bar.className = ''; bar.style.transform = ''; }
+  await wait(2, (t) => { room.push(read(t)); $('left').firstChild.style.transform = `scaleX(${1 - t / 2})`; });
+  show('warm', 'Now read this to the back row', '"Hi everyone. Today I want to tell you about something I think is really interesting, and why it matters to all of us."');
+  const floor = median(room.map((f) => f.db));
+  const showVoice = meter(floor, (f) => f.f0 && f.db > floor + 6, 8);
+  await wait(8, (t) => { const f = read(t); speech.push(f); showVoice(f); });
   const cal = calibrate(room, speech);
   if (!cal) {
     stopMic();
     return show('panel', "I couldn't hear you", 'Check that the right microphone is on, or move closer to it.', [['Try again', startMic]]);
+  }
+  if (cal.faint) {
+    stopMic();
+    return show('panel', "Your room is louder than you", 'Your voice barely rose above the background noise. Move closer to the microphone, speak up, or turn off fans and music.', [['Try again', startMic]]);
   }
   play(cal, read, false);
 }
@@ -300,7 +405,9 @@ function startFake() {
   };
   let voice = voices.Lively;
   play({ floor: -65, level: -25, spread: 4 }, (t) => voice(t), true,
-    Object.entries(voices).map(([name, fn]) => [name, () => { voice = fn; }, true]));
+    Object.entries(voices).map(([name, fn]) => [name, () => { voice = fn; mark(name); }, true]));
+  const mark = (name) => { for (const b of $('buttons').children) if (voices[b.textContent]) b.setAttribute('aria-pressed', b.textContent === name); };
+  mark('Lively');
 }
 
 async function play(cal, read, fake, extra = []) {
@@ -311,9 +418,12 @@ async function play(cal, read, fake, extra = []) {
   draw(crowd);
   const round = fake ? 60 : setup.minutes * 60;
   const time = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`);
-  show('talk', 'Go!', fake ? '' : setup.topic, [...extra, ['Stop', () => { quit = true; }, !fake]]);
+  show('talk', 'Go!', fake ? 'Pick a voice and watch the crowd' : setup.topic, [...extra, ['Stop', () => { quit = true; }, !fake]]);
+  const showVoice = meter(cal.floor, (f) => talking(f, cal), round, cal.level + 6);
   await wait(round, (t) => {
-    const state = crowd.push(read(t));
+    const frame = read(t);
+    showVoice(frame);
+    const state = crowd.push(frame);
     draw(crowd);
     $('clock').textContent = time(Math.ceil(round - t));
     if (t > 2 && state !== shown) { shown = state; $('title').textContent = heading[state]; }
@@ -344,7 +454,7 @@ function graph(points, worst, last) {
       ${last ? `<path class="was" d="${path(last.points, last.points.at(-1)[0] || 1)}"/>` : ''}
       <path class="now" d="${line}"/>
       ${worst ? `<line x1="${(worst.t / end) * W}" x2="${(worst.t / end) * W}" y1="0" y2="${H}"/>` : ''}
-    </svg><div class="axis"><span>Start</span><span>${Math.round(end)}s</span></div>`;
+    </svg><div class="axis"><span>Start</span>${worst ? `<span>Red line: worst moment</span>` : ''}<span>${Math.round(end)}s</span></div>`;
   return fig;
 }
 
@@ -400,9 +510,7 @@ function finish(crowd, quit, audio) {
   const total = Object.values(crowd.time).reduce((a, b) => a + b, 0) || 1;
   const held = Math.round((crowd.time.good / total) * 100);
   const last = audio && memory.get();
-  const change = last ? (held > last.held ? `, up from ${last.held}% last time` : held < last.held ? `, down from ${last.held}% last time` : ', same as last time') : '';
-  const text = `You held their attention ${held}% of the time${change}.\n` +
-    (worst ? `Worst moment: around ${Math.round(worst.t)} seconds in. ${TIPS[worst.state]}` : 'You never really lost them.');
+  const change = !last ? '' : held > last.held ? `, up from ${last.held}%` : held < last.held ? `, down from ${last.held}%` : ', same as last time';
   const step = Math.max(1, Math.floor(crowd.log.length / 80));
   const points = crowd.log.filter((_, i) => i % step === 0 || i === crowd.log.length - 1).map((l) => [+l.t.toFixed(1), Math.round(l.mood)]);
   // A few seconds of talking is not worth comparing against next time.
@@ -415,9 +523,34 @@ function finish(crowd, quit, audio) {
   const buttons = canAsk ? [['Take a question', () => { hush(); takeQuestion(crowd, audio, words); }]] : [];
   if (audio && worst) buttons.push(['Hear your worst moment', async () => { const sound = await audio; if (sound) replay(sound, worst.t); }, true]);
   buttons.push(['Go again', home, Boolean(canAsk)]);
-  show('panel', title, text, buttons);
+  show('panel', title, '', buttons);
+  $('title').className = 'score';
+  const { name, lost: gripe, loved } = CROWDS[setup.crowd];
+  const mark = grade(held, lost, secs);
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.innerHTML = `<h3>Report card</h3><p>Graded by: ${name}</p>
+    <p class="grade hand${mark.length > 1 ? ' word' : ''}" aria-label="Grade: ${mark}"><svg viewBox="0 0 84 76" aria-hidden="true"><path d="M58 8C34 1 8 13 6 37c-2 22 19 34 40 32 22-2 35-18 32-36C75 15 54 5 30 9"/></svg>${mark}</p><dl></dl>`;
+  const row = (label, value) => {
+    const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = label;
+    dd.className = 'hand';
+    dd.textContent = value;
+    box.append(dt, dd);
+    card.querySelector('dl').append(box);
+    return (v) => { dd.textContent = v; };
+  };
+  row('Kept them listening', `${held}%${change}`);
+  const setPace = audio ? row('Speaking speed', '...') : row('Time on stage', `${secs} seconds`);
+  const setFiller = audio && row('Filler words', '...');
+  const note = document.createElement('p'), tip = document.createElement('p');
+  note.className = 'note hand';
+  note.textContent = worst ? `${gripe} about ${Math.round(worst.t)} seconds in` : loved;
+  tip.className = 'tip';
+  tip.textContent = worst ? TIPS[worst.state] : 'You never really lost them. Try a tougher crowd next.';
   const fig = graph(points, worst, last);
-  $('extra').append(fig);
+  card.append(fig, note, tip);
+  $('extra').append(card);
   if (audio && !HAS_AI) {
     const p = document.createElement('p');
     p.innerHTML = 'In the <a href="https://github.com/Andrew126111/tough-crowd#run-the-full-version">full version</a>, someone raises a hand and asks about the part you explained worst.';
@@ -428,15 +561,12 @@ function finish(crowd, quit, audio) {
   words?.then((segments) => {
     if (!fig.isConnected) return; // they already moved on
     const { pace, fillers } = habits(segments.map((s) => s.text).join(' '), secs);
-    const notes = [];
-    if (pace) notes.push(`You spoke ${pace} words a minute${pace > 170 ? ', which is fast. Try pausing after each point' : pace < 100 ? ', which is slow. Try cutting the gaps' : ', a comfortable speed'}.`);
-    if (fillers.length) notes.push(`Filler I caught: ${fillers.slice(0, 3).map((f) => `"${f.word}" ${f.count === 1 ? 'once' : `${f.count} times`}`).join(', ')}.`);
-    if (!notes.length) return;
-    const p = document.createElement('p');
-    p.className = 'enter';
-    p.textContent = notes.join(' ');
-    fig.after(p);
-  }).catch(() => {});
+    setPace(!pace ? 'too short to tell' : `${pace} words a minute, ${pace > 170 ? 'too fast' : pace < 100 ? 'a bit slow' : 'good'}`);
+    const total = fillers.reduce((n, f) => n + f.count, 0);
+    setFiller(total ? `${total}, ${total > 1 ? 'mostly ' : ''}"${fillers[0].word}"` : 'none caught');
+    const said = worst && wordsAt(segments, worst.t);
+    if (said) note.textContent = `${gripe} around "${said}"`;
+  }).catch(() => { if (audio) { setPace('could not tell'); setFiller('could not tell'); } });
 }
 
 const PROBLEMS = {
@@ -478,17 +608,28 @@ async function takeQuestion(crowd, audio, words) {
 }
 
 function showQuestion(q, asker) {
-  show('panel', `"${q.question}"`, `About ${Math.round(q.time)} seconds in, you said: "${q.quote}"\n${q.why}`, [['Answer out loud', () => answer(q, asker)], ['Skip', home, true]]);
+  show('panel', `"${q.question}"`, '', [['Answer out loud', () => answer(q, asker)], ['Skip', home, true]]);
+  $('kicker').textContent = `${CROWDS[setup.crowd].one} asks`;
+  const quote = document.createElement('blockquote'), cite = document.createElement('cite'), why = document.createElement('p');
+  cite.textContent = `You said, about ${Math.round(q.time)} seconds in`;
+  quote.append(cite, q.quote);
+  why.textContent = q.why;
+  $('extra').append(quote, why);
 }
 
 async function answer(q, asker) {
-  try { await openMic(); } catch {
+  let read;
+  try { read = await openMic(); } catch {
     return show('panel', 'I need your microphone', 'Allow the microphone for this page, then try again.', [['Try again', () => answer(q, asker)], ['Skip', home, true]]);
   }
   const stopRecording = startRecording();
   let done = false;
   show('panel', `"${q.question}"`, '', [['Done answering', () => { done = true; }]]);
-  await wait(30, (t) => { $('text').textContent = `Go ahead, they're listening. ${Math.ceil(30 - t)}s left`; if (done) return 'stop'; });
+  $('kicker').textContent = 'Your turn. Answer out loud';
+  // There is no quiet moment to measure the room here, so the quietest sound so far stands in for it.
+  let floor = -40;
+  const showVoice = meter(-60, (f) => f.f0 && f.db > floor + 8, 30);
+  await wait(30, (t) => { const f = read(t); if (f.db > -90) floor = Math.min(floor, f.db); showVoice(f); if (done) return 'stop'; });
   show('panel', 'Hmm...', 'They\'re thinking about your answer.');
   let sound;
   try { sound = await stopRecording(); } catch { sound = null; }
@@ -508,6 +649,7 @@ async function judge(q, asker, recording) {
     say(asker, sound, 4000);
     const good = v.verdict === 'convinced';
     show('panel', `"${v.reaction}"`, v.tip, [['Answer again', () => answer(q, asker), good], ['New talk', home, !good]]);
+    $('kicker').textContent = { convinced: 'You explained it', partly: 'Almost there', lost: 'Still confused' }[v.verdict];
   } catch (error) { failed(error, () => judge(q, asker, recording)); }
 }
 
@@ -516,39 +658,58 @@ function greet() {
   setEveryone(CROWDS[setup.crowd].look, 75);
 }
 
-function pickers() {
-  const box = document.createElement('div');
-  const chip = (label, on, fn) => {
+// Picking something changes it in place, so the page does not jump.
+function group(name, options, isOn, pick, className = 'picks') {
+  const set = document.createElement('fieldset'), legend = document.createElement('legend'), row = document.createElement('div');
+  set.className = 'group';
+  legend.textContent = name;
+  row.className = className;
+  const mark = () => [...row.children].forEach((b, i) => b.setAttribute('aria-pressed', isOn(options[i][0])));
+  row.append(...options.map(([value, label]) => {
     const b = document.createElement('button');
-    b.className = 'chip';
-    b.textContent = label;
-    if (on !== null) b.setAttribute('aria-pressed', on);
-    b.onclick = () => {
-      const at = [...box.querySelectorAll('button')].indexOf(b);
-      fn();
-      const fresh = pickers();
-      box.replaceWith(fresh);
-      fresh.querySelectorAll('button')[at]?.focus();
-    };
+    b.className = className === 'tickets' ? 'ticket' : 'chip';
+    if (className === 'tickets') b.innerHTML = `<span><small>Admit one</small><b>${label}</b></span>`;
+    else b.textContent = label;
+    b.onclick = () => { pick(value); mark(); };
     return b;
-  };
-  const row = (...items) => { const el = document.createElement('div'); el.className = 'picks'; el.append(...items); return el; };
-  const who = row(...Object.entries(CROWDS).map(([id, c]) => chip(c.name, setup.crowd === id, () => { setup.crowd = id; greet(); })));
-  const note = document.createElement('p');
-  note.textContent = CROWDS[setup.crowd].note;
-  const talk = row(...[1, 3].map((m) => chip(`${m} min`, setup.minutes === m, () => { setup.minutes = m; })),
-    chip(setup.topic ? `Topic: ${setup.topic}` : 'Give me a topic', null, () => { const rest = TOPICS.filter((t) => t !== setup.topic); setup.topic = rest[Math.floor(Math.random() * rest.length)]; }));
-  if (setup.topic) talk.append(chip('No topic', null, () => { setup.topic = ''; }));
-  box.append(who, note, talk);
-  return box;
+  }));
+  mark();
+  set.append(legend, row);
+  return set;
+}
+
+function dare() {
+  $('title').className = '';
+  $('title').textContent = `Can you keep ${CROWDS[setup.crowd].them} awake?`;
+  $('text').textContent = CROWDS[setup.crowd].note;
 }
 
 function home() {
   hush();
   endQuestion();
   greet();
-  show('panel', 'Can you keep them awake?', 'Pick a crowd and give them a talk. Mumble, freeze, or drone on, and you\'ll lose them. Nothing you say leaves this computer.', [['Start talking', startMic], ['Use a fake voice', startFake, true]]);
-  $('extra').append(pickers());
+  show('panel', '', '', [['Take the stage', startMic], ['See a demo', startFake, true]]);
+  $('buttons').firstChild.classList.add('big');
+  $('buttons').lastChild.classList.add('big');
+  dare();
+  const time = group('How long?', [[1, '1 minute'], [3, '3 minutes']], (m) => setup.minutes === m, (m) => { setup.minutes = m; }, 'picks two');
+  const topic = document.createElement('button');
+  topic.className = 'chip';
+  const label = () => { topic.textContent = setup.topic || 'Give me a topic'; topic.title = setup.topic ? 'Pick another topic' : ''; none.hidden = !setup.topic; };
+  topic.onclick = () => { const rest = TOPICS.filter((t) => t !== setup.topic); setup.topic = rest[Math.floor(Math.random() * rest.length)]; label(); };
+  const none = document.createElement('button');
+  none.className = 'chip';
+  none.textContent = 'Clear';
+  none.onclick = () => { setup.topic = ''; label(); topic.focus(); };
+  const row = document.createElement('div');
+  row.className = 'picks topic';
+  row.append(topic, none);
+  time.append(row);
+  label();
+  const privacy = document.createElement('p');
+  privacy.className = 'fine';
+  privacy.textContent = 'Your voice never leaves this computer.';
+  $('extra').append(group('Pick your crowd', Object.entries(CROWDS).map(([id, c]) => [id, c.name]), (id) => setup.crowd === id, (id) => { setup.crowd = id; greet(); dare(); }, 'tickets'), time, privacy);
 }
 home();
 </script>

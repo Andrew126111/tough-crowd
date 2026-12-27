@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CROWDS } from './crowds.js';
-import { Crowd, calibrate, detectPitch, habits } from './engine.js';
+import { Crowd, calibrate, detectPitch, grade, habits, wordsAt } from './engine.js';
 
 const voice = (from, secs, { db = -25, wobble = 4, base = 140 } = {}) =>
   Array.from({ length: secs * 20 }, (_, i) => {
@@ -40,6 +40,23 @@ test('a naturally quiet speaker is judged against themselves', () => {
 });
 test('no voice during calibration is reported', () => {
   assert.equal(calibrate(room(0, 2), room(2, 6)), null);
+});
+test('noise without a voice never holds the room', () => {
+  // A thump every two seconds, as loud as talking but with no pitch.
+  const thumps = room(0, 25).map((f) => (f.t % 2 < 0.2 ? { ...f, db: -25 } : f));
+  assert.equal(run(thumps).state, 'silent');
+  // A TV or someone else talking across the room: it has a pitch but is far quieter than you.
+  assert.equal(run(voice(0, 25, { db: -48 })).state, 'silent');
+});
+test('a word here and there is not a talk', () => {
+  const words = voice(0, 25).map((f) => (f.t % 2.5 < 0.4 ? f : { ...f, db: -65, f0: 0 }));
+  const c = run(words);
+  assert.equal(c.state, 'silent');
+  assert.ok(c.average < 20);
+});
+test('a voice drowned out by the room is reported', () => {
+  assert.equal(calibrate(room(0, 2), voice(0, 6, { db: -56 })).faint, true);
+  assert.equal(calibrate(room(0, 2), voice(0, 6)).faint, false);
 });
 test('worst moment points at the freeze', () => {
   const w = run([...voice(0, 20), ...room(20, 8), ...voice(28, 10)]).worstMoment();
@@ -85,4 +102,17 @@ test('every crowd can be won over, and silence loses kids first', () => {
     lost[id] = c.log.at(-1).t;
   }
   assert.ok(lost.kids < lost.classmates, JSON.stringify(lost));
+});
+
+test('losing the room can never earn a good grade', () => {
+  assert.equal(grade(95, false, 60), 'A');
+  assert.equal(grade(80, true, 40), 'D');
+  assert.equal(grade(20, true, 8), 'F');
+  assert.equal(grade(100, false, 5), 'too short');
+});
+test('the note quotes what was being said at that moment', () => {
+  const segments = [{ start: 0, end: 5, text: 'Plants eat sunlight.' }, { start: 5, end: 15, text: 'Then the chlorophyll thing just sort of does it, and you get sugar.' }];
+  assert.equal(wordsAt(segments, 9), 'chlorophyll thing just sort of does');
+  assert.equal(wordsAt(segments, 30), 'does it, and you get sugar');
+  assert.equal(wordsAt([], 3), '');
 });

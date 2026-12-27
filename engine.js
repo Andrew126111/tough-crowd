@@ -16,13 +16,21 @@ export const pitchSpread = (f0s) => {
   return s[Math.floor(s.length * 0.9)] - s[Math.floor(s.length * 0.1)];
 };
 
+// A frame counts as talking only if it has a pitch, like a voice does, and is not far below this speaker's
+// usual loudness. Bumps, typing, fans, and people across the room fail one or the other.
+export const talking = (f, cal) => f.f0 > 0 && f.db > Math.max(cal.floor + 6, cal.level - 20);
+
 // Learns what is normal for this speaker, so naturally quiet or low voices are not punished.
+// Returns null when no voice was heard. "faint" means the voice barely rose above the room.
 export function calibrate(roomFrames, speechFrames) {
   const floor = Math.max(-75, median(roomFrames.map((f) => f.db))); // some mics output pure digital silence
-  const loud = speechFrames.filter((f) => f.db > floor + 8);
-  if (loud.length < 20) return null;
-  const spread = pitchSpread(loud.filter((f) => f.f0).map((f) => f.f0));
-  return { floor, level: median(loud.map((f) => f.db)), spread: Math.max(2, spread ?? 4) };
+  const voiced = speechFrames.filter((f) => f.f0 && f.db > floor + 6);
+  if (voiced.length < 20) return null;
+  const level = median(voiced.map((f) => f.db));
+  const cal = { floor, level, faint: level < floor + 12 };
+  const own = voiced.filter((f) => talking(f, cal));
+  // At least 4 semitones, so a flat warm-up does not make a flat talk count as normal.
+  return { ...cal, spread: Math.max(4, pitchSpread(own.map((f) => f.f0)) ?? 4), share: own.length / speechFrames.length };
 }
 
 // Frame-rate independent autocorrelation pitch tracker. Returns 0 when there is no clear pitch.
@@ -64,7 +72,6 @@ export class Crowd {
     this.time = { good: 0, silent: 0, quiet: 0, monotone: 0 };
     this.log = [];
     this.state = 'good';
-    this.lastVoice = null;
     this.people = Array.from({ length: size }, () => ({ mood: start + rand() * 15, patience: 0.65 + rand() * 0.8 }));
   }
 
@@ -76,10 +83,8 @@ export class Crowd {
     const last = this.frames.at(-1);
     const dt = last ? Math.min(0.25, Math.max(0, frame.t - last.t)) : 0;
     this.start ??= frame.t;
-    this.lastVoice ??= frame.t;
     this.frames.push(frame);
     while (this.frames[0].t < frame.t - 6) this.frames.shift();
-    if (frame.db > this.cal.floor + 6) this.lastVoice = frame.t;
 
     this.state = this.judge(frame.t);
     this.time[this.state] += dt;
@@ -93,12 +98,17 @@ export class Crowd {
   }
 
   judge(t) {
-    if (t - this.lastVoice > 2.5) return 'silent'; // shorter pauses are good speaking, not a mistake
     if (t - this.start < 2) return 'good';
-    const recent = this.frames.filter((f) => f.t > t - 3 && f.db > this.cal.floor + 6);
+    // How much of the last four seconds was talking, next to how much it was in the warm-up.
+    // Shorter pauses are good speaking, not a mistake, so only a big drop counts.
+    const window = this.frames.filter((f) => f.t > t - 4);
+    const voiced = window.filter((f) => talking(f, this.cal));
+    const usual = Math.min(0.5, Math.max(0.25, this.cal.share ?? 0.5));
+    if (voiced.length / window.length < usual * 0.4) return 'silent';
+    const recent = voiced.filter((f) => f.t > t - 3);
     if (recent.length > 8 && median(recent.map((f) => f.db)) < this.cal.level - 7) return 'quiet';
     if (t - this.start > 5) {
-      const spread = pitchSpread(this.frames.filter((f) => f.f0).map((f) => f.f0));
+      const spread = pitchSpread(this.frames.filter((f) => talking(f, this.cal)).map((f) => f.f0));
       if (spread !== null && spread < this.cal.spread * 0.55) return 'monotone';
     }
     return 'good';
@@ -131,4 +141,21 @@ export function habits(text, seconds) {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   const fillers = Object.entries(FILLERS).map(([word, re]) => ({ word, count: (text.match(re) ?? []).length })).filter((f) => f.count).sort((a, b) => b.count - a.count);
   return { pace: seconds >= 10 && words >= 15 ? Math.round((words / seconds) * 60) : null, fillers };
+}
+
+// Losing the room caps the grade, however well it started. A few seconds is not enough to grade.
+export function grade(held, lost, seconds) {
+  if (seconds < 10 && !lost) return 'too short';
+  if (lost) return held >= 50 ? 'D' : 'F';
+  return held >= 90 ? 'A' : held >= 75 ? 'B' : held >= 55 ? 'C' : held >= 35 ? 'D' : 'F';
+}
+
+// Roughly what was being said at a moment. Speech to text only times whole phrases, so this guesses the place inside one.
+export function wordsAt(segments, t) {
+  const part = segments.filter((s) => s.start <= t).at(-1);
+  if (!part || part.end <= part.start) return '';
+  const words = part.text.split(/\s+/).filter(Boolean);
+  const at = Math.min(words.length, Math.round(((t - part.start) / (part.end - part.start)) * words.length));
+  const from = Math.max(0, Math.min(at - 3, words.length - 6));
+  return words.slice(from, from + 6).join(' ').replace(/^\W+|\W+$/g, '');
 }

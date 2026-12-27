@@ -15,7 +15,7 @@ Practicing a talk alone doesn't tell you when you lost people. A wall can't look
 1. **Warm up.** It listens to your room, then to your normal voice, so quiet speakers are judged against themselves.
 2. **Pick your crowd.** Classmates, little kids, strict teachers, or bored teenagers. Each has its own patience, comments, and way of asking questions.
 3. **Talk for one or three minutes.** Bring your own talk or take a random topic. You're on stage in a 3D theater. Mumble, freeze, or go flat, and people pull out their phones and fall asleep.
-4. **See where you lost them.** A graph shows the crowd's attention from start to finish, next to your last talk. You can replay your worst moment and see your speed and filler words.
+4. **See where you lost them.** The crowd fills in a report card with a grade, a graph of their attention, your speed, and your filler words. It quotes roughly what you were saying when you lost them, and you can replay that moment.
 5. **Take a question.** Someone raises a hand and asks about the part you explained worst. Answer out loud, and they tell you if it made sense.
 
 Everything runs on your own computer. It's free, there's no account, and your voice isn't sent anywhere.
